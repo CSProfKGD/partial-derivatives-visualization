@@ -12,13 +12,33 @@
   --muted: #9299a5;
   --teal: #67f0d5;
   --gold: #ffc353;
+  --page: #000;
+  --text: #f4f5f8;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f4f1ea;
+  --text: #171a20;
+  --panel: rgba(249, 247, 242, 0.84);
+  --panel-strong: rgba(255, 255, 255, 0.96);
+  --border: rgba(30, 36, 44, 0.16);
+  --border-strong: rgba(30, 36, 44, 0.3);
+  --muted: #626a75;
+  --teal: #087d70;
 }
 
 * { box-sizing: border-box; }
 
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
 
-body { min-height: 100svh; overflow: hidden; background: #000; }
+body {
+  min-height: 100svh;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--page);
+  transition: color 600ms cubic-bezier(0.4, 0, 0.2, 1), background-color 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 button, input { font: inherit; }
 
@@ -46,7 +66,9 @@ input:focus-visible + .katex {
   height: 100svh;
   min-height: 560px;
   overflow: hidden;
-  background: #000;
+  color: var(--text);
+  background: var(--page);
+  transition: color 600ms cubic-bezier(0.4, 0, 0.2, 1), background-color 600ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .lab-header {
@@ -70,6 +92,7 @@ input:focus-visible + .katex {
   font-weight: 760;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  transition: color 600ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 h1 {
@@ -78,6 +101,7 @@ h1 {
   font-weight: 760;
   letter-spacing: -0.065em;
   line-height: 0.92;
+  transition: color 600ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .subtitle {
@@ -85,22 +109,40 @@ h1 {
   color: var(--muted);
   font-size: clamp(0.82rem, 1.2vw, 1rem);
   letter-spacing: -0.015em;
+  transition: color 600ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.reset-button {
+.header-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.reset-button,
+.theme-button {
   min-height: 40px;
-  padding: 0 15px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  color: #c9cdd4;
+  color: var(--text);
   background: var(--panel);
   cursor: pointer;
-  pointer-events: auto;
   backdrop-filter: blur(14px);
-  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+  transition: border-color 600ms cubic-bezier(0.4, 0, 0.2, 1), background-color 600ms cubic-bezier(0.4, 0, 0.2, 1), color 600ms cubic-bezier(0.4, 0, 0.2, 1), transform 160ms ease;
 }
 
-.reset-button:hover { border-color: var(--border-strong); background: var(--panel-strong); transform: translateY(-1px); }
+.reset-button { padding: 0 15px; }
+
+.theme-button {
+  display: grid;
+  width: 40px;
+  padding: 0;
+  place-items: center;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.reset-button:hover,
+.theme-button:hover { border-color: var(--border-strong); background: var(--panel-strong); transform: translateY(-1px); }
 
 .scene-stage,
 .scene-mount { position: absolute; inset: 0; }
@@ -127,6 +169,7 @@ h1 {
   background: var(--panel);
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.035);
   backdrop-filter: blur(18px);
+  transition: border-color 600ms cubic-bezier(0.4, 0, 0.2, 1), background-color 600ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 600ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .axis-selector {
@@ -160,6 +203,8 @@ h1 {
 }
 
 .axis-option:hover { color: #e5e8ed; background: rgba(255, 255, 255, 0.04); }
+
+:root[data-theme="light"] .axis-option:hover { color: #20252d; background: rgba(0, 0, 0, 0.04); }
 
 .axis-option.is-selected {
   border-color: rgba(103, 240, 213, 0.28);
@@ -195,7 +240,10 @@ h1 {
   .lab-shell { min-height: 620px; }
   .lab-header { padding: 21px 18px; }
   .subtitle { max-width: 220px; line-height: 1.35; }
-  .reset-button { min-height: 38px; padding-inline: 12px; font-size: 0.78rem; }
+  .reset-button,
+  .theme-button { min-height: 38px; }
+  .reset-button { padding-inline: 12px; font-size: 0.78rem; }
+  .theme-button { width: 38px; }
   .control-dock { left: 14px; right: 14px; bottom: 14px; width: auto; }
 }
 

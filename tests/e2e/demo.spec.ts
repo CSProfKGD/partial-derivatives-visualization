@@ -23,3 +23,42 @@ test('renders at a phone viewport without horizontal overflow', async ({ page })
   expect(overflow).toBe(false)
   await expect(page.getByRole('group', { name: 'Direction' })).toBeVisible()
 })
+
+test('keeps one responsive WebGL canvas through repeated viewport resizes', async ({ page }) => {
+  await page.goto('/')
+  const canvas = page.locator('.scene-mount canvas')
+  await expect(canvas).toBeVisible()
+  const originalCanvas = await canvas.elementHandle()
+
+  for (const viewport of [
+    { width: 1040, height: 760 },
+    { width: 760, height: 860 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport)
+  }
+
+  await expect.poll(() => canvas.evaluate((element) => ({
+    width: element.clientWidth,
+    height: element.clientHeight,
+  }))).toEqual({ width: 1280, height: 720 })
+  expect(await page.evaluate(
+    (element) => document.querySelector('.scene-mount canvas') === element,
+    originalCanvas,
+  )).toBe(true)
+})
+
+test('switches light and dark themes without replacing the scene', async ({ page }) => {
+  await page.goto('/')
+  const canvas = page.locator('.scene-mount canvas')
+  const originalCanvas = await canvas.elementHandle()
+  const lightModeButton = page.getByRole('button', { name: 'Switch to light mode' })
+
+  await lightModeButton.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible()
+  expect(await page.evaluate(
+    (element) => document.querySelector('.scene-mount canvas') === element,
+    originalCanvas,
+  )).toBe(true)
+})

@@ -4,7 +4,7 @@
 
 This student-facing demo builds geometric intuition for partial derivatives. It connects a selected domain point `(x0,y0)` to its lifted point on a two-variable surface, the vertical curve produced by holding one variable constant, and the tangent slope at that point.
 
-The supplied textbook diagram is the conceptual reference. The result is a polished, directly manipulable 3D construction on a solid black background, not a pixel-for-pixel reproduction.
+The supplied textbook diagram is the conceptual reference. The result is a polished, directly manipulable 3D construction on a solid neutral background with coordinated light and dark themes, not a pixel-for-pixel reproduction.
 
 ## First experience
 
@@ -16,7 +16,7 @@ f(x,y)=4-\frac{x^2}{4}-\frac{y^2}{6}.
 
 The initial scene presents an off-axis point with the x partial selected so the starting slope is nonzero. It contains neutral coordinate axes, a finite x-y plane, the translucent surface, a base marker at `(x0,y0,0)`, a lifted marker at `(x0,y0,f(x0,y0))`, and a vertical connector between them.
 
-The selected derivative adds a clearly visible translucent vertical slice, the complete in-domain surface-slice intersection curve, and a distinct tangent through the lifted marker. The slice plane is centered on the bounded intersection with equal margins beyond both curve endpoints. A compact native radio group sits at bottom left without additional readouts or instructions.
+The selected derivative adds a clearly visible translucent vertical slice, the complete in-domain surface-slice intersection curve, and a distinct tangent through the lifted marker. The slice plane is centered on the bounded intersection with equal margins beyond both curve endpoints. A compact native radio group sits at bottom left without additional readouts or instructions. Reset and light/dark theme controls sit together at top right. Theme changes fade between their coordinated palettes with a short ease-in/ease-out transition; reduced-motion mode switches immediately.
 
 ## Mathematical behavior
 
@@ -77,7 +77,7 @@ Point movement is clamped to the finite rendered domain. Invalid or non-finite c
 
 ## Visual direction
 
-Use a full-screen solid black background. Keep the coordinate plane and axes quiet, render the elliptic dome as a softly lit solid surface, and make the active slice plane clearly visible. The intersection curve is a salient white continuous outline drawn over the surface; the tangent has a separate warm treatment; the base and lifted markers are high contrast and distinct by size and position.
+Use a full-screen solid neutral background in both dark and light modes. Keep the coordinate plane and axes quiet but legible in each theme, render the elliptic dome as a softly lit solid surface, and make the active slice plane clearly visible. The intersection curve is a salient white continuous outline drawn over the surface; the tangent has a separate warm treatment; the base and lifted markers are high contrast and distinct by size and position.
 
 Render notation with KaTeX. Keep chrome restrained, controls touch-friendly, keyboard focus visible, and the layout usable down to 320px without horizontal scrolling or clipped math.
 
@@ -87,7 +87,7 @@ Render notation with KaTeX. Keep chrome restrained, controls touch-friendly, key
 - X mode shows `y=y0` with slope `-x0/2`; y mode shows `x=x0` with slope `-y0/3`.
 - Navigation never modifies mathematical state, and point dragging never accidentally navigates the observer.
 - Pointer, touch, keyboard, boundary, cancellation, reduced-motion, and WebGL-fallback behavior remain understandable.
-- Both modes are clear at desktop and phone widths on a solid black background.
+- Both derivative modes and both color themes are clear at desktop and phone widths on a solid background.
 - Lint, tests, production build, and the focused Playwright suite pass.
 
 ## Deferred from version 1

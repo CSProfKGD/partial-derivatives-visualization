@@ -1,14 +1,22 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DerivativeScene } from './components/DerivativeScene'
 import { MathExpression } from './components/MathExpression'
 import { clampPoint, deriveGeometry, formatNumber, INITIAL_POINT } from './math/surface'
-import type { DerivativeAxis, DomainPoint } from './types'
+import type { ColorTheme, DerivativeAxis, DomainPoint } from './types'
 
 export function App() {
   const [point, setPoint] = useState<DomainPoint>(INITIAL_POINT)
   const [axis, setAxis] = useState<DerivativeAxis>('x')
+  const [theme, setTheme] = useState<ColorTheme>('dark')
   const [resetVersion, setResetVersion] = useState(0)
   const geometry = useMemo(() => deriveGeometry(point, axis), [point, axis])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    return () => {
+      delete document.documentElement.dataset.theme
+    }
+  }, [theme])
 
   function handlePointChange(nextPoint: DomainPoint) {
     setPoint(clampPoint(nextPoint))
@@ -19,20 +27,37 @@ export function App() {
   const z = formatNumber(geometry.surfacePoint.z)
   const slope = formatNumber(geometry.slope)
   return (
-    <main className="lab-shell">
+    <main className="lab-shell" data-theme={theme}>
       <header className="lab-header">
         <div>
           <p className="eyebrow">Multivariable calculus</p>
           <h1>Partial derivatives</h1>
           <p className="subtitle">Hold one variable constant. Follow the curve. Read the slope.</p>
         </div>
-        <button className="reset-button" type="button" onClick={() => setResetVersion((value) => value + 1)}>
-          Reset view
-        </button>
+        <div className="header-actions">
+          <button className="reset-button" type="button" onClick={() => setResetVersion((value) => value + 1)}>
+            Reset view
+          </button>
+          <button
+            className="theme-button"
+            type="button"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+          </button>
+        </div>
       </header>
 
       <section className="scene-stage" aria-label="Partial derivative visualization">
-        <DerivativeScene point={point} axis={axis} resetVersion={resetVersion} onPointChange={handlePointChange} />
+        <DerivativeScene
+          point={point}
+          axis={axis}
+          theme={theme}
+          resetVersion={resetVersion}
+          onPointChange={handlePointChange}
+        />
       </section>
 
       <aside className="control-dock" aria-label="Derivative controls">

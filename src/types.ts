@@ -1,4 +1,5 @@
 export type DerivativeAxis = 'x' | 'y'
+export type ColorTheme = 'dark' | 'light'
 
 export interface DomainPoint {
   readonly x: number

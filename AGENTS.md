@@ -46,9 +46,9 @@ Update `context.md` in the same change whenever the audience, function, notation
 
 ## Visual direction
 
-- Use a full-screen solid black background with no scenery, gradient, theme switcher, or decorative grid backdrop.
+- Support the compact light/dark theme switcher beside Reset view. Both themes use a solid neutral background with no scenery, gradient, or decorative grid backdrop.
 - Keep the axes and x-y plane subdued; use a solid dome, a clearly visible translucent slice plane, a salient white intersection curve, distinct high-contrast markers, and a clearly differentiated tangent.
-- Keep only the compact radio group at bottom left. Avoid numeric readout panels, visible instruction legends, side panels, toolbars, unrelated controls, perpetual animation, and excessive glow.
+- Keep only the compact radio group at bottom left and the Reset/theme controls at top right. Avoid numeric readout panels, visible instruction legends, side panels, toolbars, unrelated controls, perpetual animation, and excessive glow.
 - Do not communicate meaning through color alone.
 
 ## Verification
