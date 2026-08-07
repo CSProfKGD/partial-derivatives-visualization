@@ -149,7 +149,14 @@ function makeCanvasLabel(text: string): THREE.Sprite {
   }
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }))
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+    }),
+  )
   sprite.scale.set(0.72, 0.72, 0.72)
   sprite.renderOrder = 12
   return sprite
