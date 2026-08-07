@@ -16,7 +16,7 @@ f(x,y)=4-\frac{x^2}{4}-\frac{y^2}{6}.
 
 The initial scene presents an off-axis point with the x partial selected so the starting slope is nonzero. It contains neutral coordinate axes, a finite x-y plane, the translucent surface, a base marker at `(x0,y0,0)`, a lifted marker at `(x0,y0,f(x0,y0))`, and a vertical connector between them.
 
-The selected derivative adds a clearly visible translucent vertical slice, the complete in-domain surface-slice intersection curve, and a distinct tangent through the lifted marker. A compact native radio group sits at bottom left without additional readouts or instructions.
+The selected derivative adds a clearly visible translucent vertical slice, the complete in-domain surface-slice intersection curve, and a distinct tangent through the lifted marker. The slice plane is centered on the bounded intersection with equal margins beyond both curve endpoints. A compact native radio group sits at bottom left without additional readouts or instructions.
 
 ## Mathematical behavior
 
@@ -61,6 +61,7 @@ All scene geometry and readouts are derived together from that state. For every 
 - The base and lifted markers are vertically aligned.
 - Every intersection-curve sample lies in both the surface and selected slice plane.
 - The tangent passes through the lifted point and has the selected analytic partial as its slope.
+- When the selected surface point is occluded by the solid dome from the observer's view, both the lifted marker and its tangent are hidden; they reappear together when the point becomes visible.
 - Orbit, pan, and zoom change presentation only.
 
 Point movement is clamped to the finite rendered domain. Invalid or non-finite construction hides affected geometry and produces accessible status instead of leaving stale values visible.

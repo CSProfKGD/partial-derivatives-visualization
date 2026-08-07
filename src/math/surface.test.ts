@@ -38,6 +38,13 @@ describe('derived slice geometry', () => {
       const planeDistance = (sample.x - point.x) * normal.x + (sample.y - point.y) * normal.y
       expect(planeDistance).toBeCloseTo(0, 10)
     }
+
+    const first = slice.intersectionCurve[0]
+    const last = slice.intersectionCurve[slice.intersectionCurve.length - 1]
+    const firstDistance = Math.hypot(first.x - slice.planeCenter.x, first.y - slice.planeCenter.y)
+    const lastDistance = Math.hypot(last.x - slice.planeCenter.x, last.y - slice.planeCenter.y)
+    expect(firstDistance).toBeCloseTo(slice.span / 2, 10)
+    expect(lastDistance).toBeCloseTo(slice.span / 2, 10)
   })
 
   it.each(['x', 'y'] as const)('keeps the %s curve on the surface and active slice', (axis) => {

@@ -16,6 +16,8 @@ export function partialDerivative(axis: DerivativeAxis, point: DomainPoint): num
 
 export interface DirectionalSlice {
   readonly intersectionCurve: readonly Vector3Data[]
+  readonly planeCenter: DomainPoint
+  readonly span: number
   readonly tangentLine: {
     readonly start: Vector3Data
     readonly end: Vector3Data
@@ -50,6 +52,7 @@ export function deriveDirectionalSlice(point: DomainPoint, angle: number): Direc
   })
 
   const z = surfaceValue(bounded.x, bounded.y)
+  const midpointParameter = (minimumParameter + maximumParameter) / 2
   const directionalSlope = (-bounded.x / 2) * direction.x + (-bounded.y / 3) * direction.y
   const tangentOffset = {
     x: TANGENT_HALF_LENGTH * direction.x,
@@ -59,6 +62,11 @@ export function deriveDirectionalSlice(point: DomainPoint, angle: number): Direc
 
   return {
     intersectionCurve,
+    planeCenter: {
+      x: bounded.x + midpointParameter * direction.x,
+      y: bounded.y + midpointParameter * direction.y,
+    },
+    span: maximumParameter - minimumParameter,
     tangentLine: {
       start: { x: bounded.x - tangentOffset.x, y: bounded.y - tangentOffset.y, z: z - tangentOffset.z },
       end: { x: bounded.x + tangentOffset.x, y: bounded.y + tangentOffset.y, z: z + tangentOffset.z },

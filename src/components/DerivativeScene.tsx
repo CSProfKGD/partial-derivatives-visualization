@@ -47,10 +47,6 @@ interface CameraAnimation {
 }
 
 interface SliceAnimation {
-  readonly fromPosition: THREE.Vector3
-  readonly toPosition: THREE.Vector3
-  readonly fromQuaternion: THREE.Quaternion
-  readonly toQuaternion: THREE.Quaternion
   readonly point: DomainPoint
   readonly fromAngle: number
   readonly toAngle: number
@@ -64,6 +60,7 @@ const SURFACE_SEGMENTS = 56
 const DEFAULT_CAMERA = new THREE.Vector3(12.4, 8.35, 13.35)
 const CAMERA_TARGET = new THREE.Vector3(0, 1.1, 0)
 const SLICE_PLANE_WIDTH = 14
+const SLICE_PLANE_MARGIN = 0.8
 const KEYBOARD_STEP = 0.1
 const LARGE_KEYBOARD_STEP = 0.5
 
@@ -116,7 +113,7 @@ function createScreenLine(color: number, width: number, opacity = 1): Line2 {
     linewidth: width,
     transparent: opacity < 1,
     opacity,
-    depthTest: false,
+    depthTest: true,
     depthWrite: false,
     worldUnits: false,
   })
@@ -349,7 +346,7 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
         clearcoatRoughness: 0.025,
         specularIntensity: 1,
         specularColor: 0xffffff,
-        depthTest: false,
+        depthTest: true,
         depthWrite: false,
       }),
     )
@@ -360,7 +357,7 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
         color: 0xffffff,
         transparent: true,
         opacity: 0.88,
-        depthTest: false,
+        depthTest: true,
         depthWrite: false,
       }),
     )
@@ -396,7 +393,9 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
 
     const dynamic = { baseMarker, surfaceMarker, connector, slicePlane, curve, tangent }
     const raycaster = new THREE.Raycaster()
+    const occlusionRaycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
+    const markerViewDirection = new THREE.Vector3()
     let draggingPointer: number | null = null
 
     function pointFromEvent(event: PointerEvent): DomainPoint | null {
@@ -491,17 +490,19 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
       nextTangent: readonly [Vector3Data, Vector3Data],
       shouldAnimate: boolean,
     ) => {
-      const destination = new THREE.Vector3(nextPoint.x, 1.15, nextPoint.y)
       const destinationAngle = nextAxis === 'x' ? 0 : Math.PI / 2
-      const destinationQuaternion = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(0, destinationAngle, 0),
-      )
+      const destinationSlice = deriveDirectionalSlice(nextPoint, destinationAngle)
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
       if (!shouldAnimate || reduceMotion) {
         sliceAnimation = null
-        slicePlane.position.copy(destination)
-        slicePlane.quaternion.copy(destinationQuaternion)
+        slicePlane.position.set(destinationSlice.planeCenter.x, 1.15, destinationSlice.planeCenter.y)
+        slicePlane.rotation.set(0, destinationAngle, 0)
+        slicePlane.scale.set(
+          (destinationSlice.span + 2 * SLICE_PLANE_MARGIN) / SLICE_PLANE_WIDTH,
+          1,
+          1,
+        )
         updateCurveGeometry(nextCurve)
         updateScreenLine(tangent, nextTangent)
         currentSliceAngle = destinationAngle
@@ -509,10 +510,6 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
       }
 
       sliceAnimation = {
-        fromPosition: slicePlane.position.clone(),
-        toPosition: destination,
-        fromQuaternion: slicePlane.quaternion.clone(),
-        toQuaternion: destinationQuaternion,
         point: nextPoint,
         fromAngle: currentSliceAngle,
         toAngle: destinationAngle,
@@ -559,15 +556,16 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
       if (sliceAnimation) {
         sliceAnimation.elapsed = Math.min(sliceAnimation.duration, sliceAnimation.elapsed + delta)
         const progress = easeInOutCubic(sliceAnimation.elapsed / sliceAnimation.duration)
-        slicePlane.position.lerpVectors(sliceAnimation.fromPosition, sliceAnimation.toPosition, progress)
-        slicePlane.quaternion.slerpQuaternions(
-          sliceAnimation.fromQuaternion,
-          sliceAnimation.toQuaternion,
-          progress,
-        )
         currentSliceAngle = sliceAnimation.fromAngle
           + (sliceAnimation.toAngle - sliceAnimation.fromAngle) * progress
         const directionalSlice = deriveDirectionalSlice(sliceAnimation.point, currentSliceAngle)
+        slicePlane.position.set(directionalSlice.planeCenter.x, 1.15, directionalSlice.planeCenter.y)
+        slicePlane.rotation.set(0, currentSliceAngle, 0)
+        slicePlane.scale.set(
+          (directionalSlice.span + 2 * SLICE_PLANE_MARGIN) / SLICE_PLANE_WIDTH,
+          1,
+          1,
+        )
         updateCurveGeometry(directionalSlice.intersectionCurve)
         updateScreenLine(tangent, [directionalSlice.tangentLine.start, directionalSlice.tangentLine.end])
         if (sliceAnimation.elapsed >= sliceAnimation.duration) {
@@ -577,6 +575,14 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
           sliceAnimation = null
         }
       }
+      markerViewDirection.copy(surfaceMarker.position).sub(camera.position)
+      const markerDistance = markerViewDirection.length()
+      markerViewDirection.normalize()
+      occlusionRaycaster.set(camera.position, markerViewDirection)
+      const firstSurfaceHit = occlusionRaycaster.intersectObject(surface, false)[0]
+      const markerOccluded = Boolean(firstSurfaceHit && firstSurfaceHit.distance < markerDistance - 0.06)
+      surfaceMarker.visible = !markerOccluded
+      tangent.visible = !markerOccluded
       controls.update()
       renderer.render(scene, camera)
     }
@@ -638,7 +644,6 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
       axisChanged,
     )
     previousAxisRef.current = axis
-    dynamic.slicePlane.scale.set(1, 1, 1)
   }, [axis, point])
 
   useEffect(() => {
