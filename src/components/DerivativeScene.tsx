@@ -30,11 +30,21 @@ interface SceneHandles {
   readonly renderer: THREE.WebGLRenderer
   readonly dynamic: DynamicHandles
   resetView: () => void
+  setSliceTransform: (axis: DerivativeAxis, point: DomainPoint, animate: boolean) => void
 }
 
 interface CameraAnimation {
   readonly fromPosition: THREE.Vector3
   readonly fromTarget: THREE.Vector3
+  elapsed: number
+  readonly duration: number
+}
+
+interface SliceAnimation {
+  readonly fromPosition: THREE.Vector3
+  readonly toPosition: THREE.Vector3
+  readonly fromQuaternion: THREE.Quaternion
+  readonly toQuaternion: THREE.Quaternion
   elapsed: number
   readonly duration: number
 }
@@ -179,6 +189,7 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
   const mountRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<SceneHandles | null>(null)
   const onPointChangeRef = useRef(onPointChange)
+  const previousAxisRef = useRef<DerivativeAxis | null>(null)
   const [webglFailed, setWebglFailed] = useState(false)
   onPointChangeRef.current = onPointChange
 
@@ -452,6 +463,34 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
     resize()
 
     let cameraAnimation: CameraAnimation | null = null
+    let sliceAnimation: SliceAnimation | null = null
+
+    const setSliceTransform = (nextAxis: DerivativeAxis, nextPoint: DomainPoint, shouldAnimate: boolean) => {
+      const destination = nextAxis === 'x'
+        ? new THREE.Vector3(0, 1.15, nextPoint.y)
+        : new THREE.Vector3(nextPoint.x, 1.15, 0)
+      const destinationQuaternion = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(0, nextAxis === 'x' ? 0 : Math.PI / 2, 0),
+      )
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+      if (!shouldAnimate || reduceMotion) {
+        sliceAnimation = null
+        slicePlane.position.copy(destination)
+        slicePlane.quaternion.copy(destinationQuaternion)
+        return
+      }
+
+      sliceAnimation = {
+        fromPosition: slicePlane.position.clone(),
+        toPosition: destination,
+        fromQuaternion: slicePlane.quaternion.clone(),
+        toQuaternion: destinationQuaternion,
+        elapsed: 0,
+        duration: 0.7,
+      }
+    }
+
     const resetView = () => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         camera.position.copy(DEFAULT_CAMERA)
@@ -467,7 +506,7 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
         duration: 0.9,
       }
     }
-    sceneRef.current = { camera, controls, renderer, dynamic, resetView }
+    sceneRef.current = { camera, controls, renderer, dynamic, resetView, setSliceTransform }
 
     let frame = 0
     let previousTime = performance.now()
@@ -484,6 +523,17 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
           cameraAnimation = null
           controls.enabled = true
         }
+      }
+      if (sliceAnimation) {
+        sliceAnimation.elapsed = Math.min(sliceAnimation.duration, sliceAnimation.elapsed + delta)
+        const progress = easeInOutCubic(sliceAnimation.elapsed / sliceAnimation.duration)
+        slicePlane.position.lerpVectors(sliceAnimation.fromPosition, sliceAnimation.toPosition, progress)
+        slicePlane.quaternion.slerpQuaternions(
+          sliceAnimation.fromQuaternion,
+          sliceAnimation.toQuaternion,
+          progress,
+        )
+        if (sliceAnimation.elapsed >= sliceAnimation.duration) sliceAnimation = null
       }
       controls.update()
       renderer.render(scene, camera)
@@ -542,15 +592,10 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
     previousCurveGeometry.dispose()
     updateScreenLine(dynamic.tangent, [geometry.tangentLine.start, geometry.tangentLine.end])
 
-    if (axis === 'x') {
-      dynamic.slicePlane.rotation.set(0, 0, 0)
-      dynamic.slicePlane.position.set(0, 1.15, point.y)
-      dynamic.slicePlane.scale.set(1, 1, 1)
-    } else {
-      dynamic.slicePlane.rotation.set(0, Math.PI / 2, 0)
-      dynamic.slicePlane.position.set(point.x, 1.15, 0)
-      dynamic.slicePlane.scale.set(1, 1, 1)
-    }
+    const axisChanged = previousAxisRef.current !== null && previousAxisRef.current !== axis
+    handles.setSliceTransform(axis, point, axisChanged)
+    previousAxisRef.current = axis
+    dynamic.slicePlane.scale.set(1, 1, 1)
   }, [axis, point])
 
   useEffect(() => {
