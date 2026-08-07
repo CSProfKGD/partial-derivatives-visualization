@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
-import { DOMAIN, PLANE_HALF_SIZE, deriveGeometry } from '../math/surface'
+import { DOMAIN, PLANE_HALF_SIZE, deriveDirectionalSlice, deriveGeometry } from '../math/surface'
 import type { DerivativeAxis, DomainPoint, Vector3Data } from '../types'
 
 interface DerivativeSceneProps {
@@ -30,7 +30,13 @@ interface SceneHandles {
   readonly renderer: THREE.WebGLRenderer
   readonly dynamic: DynamicHandles
   resetView: () => void
-  setSliceTransform: (axis: DerivativeAxis, point: DomainPoint, animate: boolean) => void
+  setSliceTransform: (
+    axis: DerivativeAxis,
+    point: DomainPoint,
+    curve: readonly Vector3Data[],
+    tangent: readonly [Vector3Data, Vector3Data],
+    animate: boolean,
+  ) => void
 }
 
 interface CameraAnimation {
@@ -45,6 +51,11 @@ interface SliceAnimation {
   readonly toPosition: THREE.Vector3
   readonly fromQuaternion: THREE.Quaternion
   readonly toQuaternion: THREE.Quaternion
+  readonly point: DomainPoint
+  readonly fromAngle: number
+  readonly toAngle: number
+  readonly toCurve: readonly Vector3Data[]
+  readonly toTangent: readonly [Vector3Data, Vector3Data]
   elapsed: number
   readonly duration: number
 }
@@ -52,6 +63,7 @@ interface SliceAnimation {
 const SURFACE_SEGMENTS = 56
 const DEFAULT_CAMERA = new THREE.Vector3(12.4, 8.35, 13.35)
 const CAMERA_TARGET = new THREE.Vector3(0, 1.1, 0)
+const SLICE_PLANE_WIDTH = 14
 const KEYBOARD_STEP = 0.1
 const LARGE_KEYBOARD_STEP = 0.5
 
@@ -307,7 +319,7 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
     scene.add(surfaceWire)
 
     const slicePlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 9),
+      new THREE.PlaneGeometry(SLICE_PLANE_WIDTH, 9),
       new THREE.MeshBasicMaterial({
         color: 0x8bcfc5,
         transparent: true,
@@ -464,13 +476,25 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
 
     let cameraAnimation: CameraAnimation | null = null
     let sliceAnimation: SliceAnimation | null = null
+    let currentSliceAngle = 0
 
-    const setSliceTransform = (nextAxis: DerivativeAxis, nextPoint: DomainPoint, shouldAnimate: boolean) => {
-      const destination = nextAxis === 'x'
-        ? new THREE.Vector3(0, 1.15, nextPoint.y)
-        : new THREE.Vector3(nextPoint.x, 1.15, 0)
+    const updateCurveGeometry = (points: readonly Vector3Data[]) => {
+      const previousGeometry = curve.geometry
+      curve.geometry = createCurveTube(points)
+      previousGeometry.dispose()
+    }
+
+    const setSliceTransform = (
+      nextAxis: DerivativeAxis,
+      nextPoint: DomainPoint,
+      nextCurve: readonly Vector3Data[],
+      nextTangent: readonly [Vector3Data, Vector3Data],
+      shouldAnimate: boolean,
+    ) => {
+      const destination = new THREE.Vector3(nextPoint.x, 1.15, nextPoint.y)
+      const destinationAngle = nextAxis === 'x' ? 0 : Math.PI / 2
       const destinationQuaternion = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(0, nextAxis === 'x' ? 0 : Math.PI / 2, 0),
+        new THREE.Euler(0, destinationAngle, 0),
       )
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -478,6 +502,9 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
         sliceAnimation = null
         slicePlane.position.copy(destination)
         slicePlane.quaternion.copy(destinationQuaternion)
+        updateCurveGeometry(nextCurve)
+        updateScreenLine(tangent, nextTangent)
+        currentSliceAngle = destinationAngle
         return
       }
 
@@ -486,6 +513,11 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
         toPosition: destination,
         fromQuaternion: slicePlane.quaternion.clone(),
         toQuaternion: destinationQuaternion,
+        point: nextPoint,
+        fromAngle: currentSliceAngle,
+        toAngle: destinationAngle,
+        toCurve: nextCurve,
+        toTangent: nextTangent,
         elapsed: 0,
         duration: 0.7,
       }
@@ -533,7 +565,17 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
           sliceAnimation.toQuaternion,
           progress,
         )
-        if (sliceAnimation.elapsed >= sliceAnimation.duration) sliceAnimation = null
+        currentSliceAngle = sliceAnimation.fromAngle
+          + (sliceAnimation.toAngle - sliceAnimation.fromAngle) * progress
+        const directionalSlice = deriveDirectionalSlice(sliceAnimation.point, currentSliceAngle)
+        updateCurveGeometry(directionalSlice.intersectionCurve)
+        updateScreenLine(tangent, [directionalSlice.tangentLine.start, directionalSlice.tangentLine.end])
+        if (sliceAnimation.elapsed >= sliceAnimation.duration) {
+          updateCurveGeometry(sliceAnimation.toCurve)
+          updateScreenLine(tangent, sliceAnimation.toTangent)
+          currentSliceAngle = sliceAnimation.toAngle
+          sliceAnimation = null
+        }
       }
       controls.update()
       renderer.render(scene, camera)
@@ -587,13 +629,14 @@ export function DerivativeScene({ point, axis, resetVersion, onPointChange }: De
       worldPoint(geometry.connector.end),
     ])
     dynamic.connector.computeLineDistances()
-    const previousCurveGeometry = dynamic.curve.geometry
-    dynamic.curve.geometry = createCurveTube(geometry.intersectionCurve)
-    previousCurveGeometry.dispose()
-    updateScreenLine(dynamic.tangent, [geometry.tangentLine.start, geometry.tangentLine.end])
-
     const axisChanged = previousAxisRef.current !== null && previousAxisRef.current !== axis
-    handles.setSliceTransform(axis, point, axisChanged)
+    handles.setSliceTransform(
+      axis,
+      point,
+      geometry.intersectionCurve,
+      [geometry.tangentLine.start, geometry.tangentLine.end],
+      axisChanged,
+    )
     previousAxisRef.current = axis
     dynamic.slicePlane.scale.set(1, 1, 1)
   }, [axis, point])

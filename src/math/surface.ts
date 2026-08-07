@@ -14,6 +14,58 @@ export function partialDerivative(axis: DerivativeAxis, point: DomainPoint): num
   return axis === 'x' ? -point.x / 2 : -point.y / 3
 }
 
+export interface DirectionalSlice {
+  readonly intersectionCurve: readonly Vector3Data[]
+  readonly tangentLine: {
+    readonly start: Vector3Data
+    readonly end: Vector3Data
+  }
+}
+
+export function deriveDirectionalSlice(point: DomainPoint, angle: number): DirectionalSlice {
+  const bounded = clampPoint(point)
+  const direction = { x: Math.cos(angle), y: -Math.sin(angle) }
+  let minimumParameter = Number.NEGATIVE_INFINITY
+  let maximumParameter = Number.POSITIVE_INFINITY
+
+  const constraints = [
+    { center: bounded.x, direction: direction.x, minimum: DOMAIN.minX, maximum: DOMAIN.maxX },
+    { center: bounded.y, direction: direction.y, minimum: DOMAIN.minY, maximum: DOMAIN.maxY },
+  ]
+
+  for (const constraint of constraints) {
+    if (Math.abs(constraint.direction) < 1e-10) continue
+    const first = (constraint.minimum - constraint.center) / constraint.direction
+    const second = (constraint.maximum - constraint.center) / constraint.direction
+    minimumParameter = Math.max(minimumParameter, Math.min(first, second))
+    maximumParameter = Math.min(maximumParameter, Math.max(first, second))
+  }
+
+  const intersectionCurve = Array.from({ length: CURVE_SAMPLES + 1 }, (_, index) => {
+    const amount = index / CURVE_SAMPLES
+    const parameter = minimumParameter + amount * (maximumParameter - minimumParameter)
+    const x = bounded.x + parameter * direction.x
+    const y = bounded.y + parameter * direction.y
+    return { x, y, z: surfaceValue(x, y) }
+  })
+
+  const z = surfaceValue(bounded.x, bounded.y)
+  const directionalSlope = (-bounded.x / 2) * direction.x + (-bounded.y / 3) * direction.y
+  const tangentOffset = {
+    x: TANGENT_HALF_LENGTH * direction.x,
+    y: TANGENT_HALF_LENGTH * direction.y,
+    z: TANGENT_HALF_LENGTH * directionalSlope,
+  }
+
+  return {
+    intersectionCurve,
+    tangentLine: {
+      start: { x: bounded.x - tangentOffset.x, y: bounded.y - tangentOffset.y, z: z - tangentOffset.z },
+      end: { x: bounded.x + tangentOffset.x, y: bounded.y + tangentOffset.y, z: z + tangentOffset.z },
+    },
+  }
+}
+
 export function clampPoint(point: DomainPoint): DomainPoint {
   return {
     x: Math.min(DOMAIN.maxX, Math.max(DOMAIN.minX, point.x)),

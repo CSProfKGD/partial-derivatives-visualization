@@ -42,7 +42,7 @@ z=f(x_0,y)=4-\frac{x_0^2}{4}-\frac{y^2}{6},
 
 and the tangent direction is `(0,1,f_y(x0,y0))`.
 
-The complete intersection curve and local tangent are different objects and remain visually distinguishable. Switching modes changes the slice, curve, tangent, slope, and formula without moving the selected point or observer camera. The slice plane rotates and translates between its x and y configurations with a short ease-in/ease-out transition; reduced-motion mode switches immediately.
+The complete intersection curve and local tangent are different objects and remain visually distinguishable. Switching modes changes the slice, curve, tangent, slope, and formula without moving the selected point or observer camera. The slice plane rotates about the selected point between its x and y configurations with a short ease-in/ease-out transition. The true surface-plane intersection and its tangent are recomputed throughout the rotation so they animate with the plane; reduced-motion mode switches immediately.
 
 ## State and invariants
 

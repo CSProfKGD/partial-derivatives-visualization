@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { CURVE_SAMPLES, DOMAIN, clampPoint, deriveGeometry, partialDerivative, surfaceValue } from './surface'
+import {
+  CURVE_SAMPLES,
+  DOMAIN,
+  clampPoint,
+  deriveDirectionalSlice,
+  deriveGeometry,
+  partialDerivative,
+  surfaceValue,
+} from './surface'
 
 describe('surface mathematics', () => {
   it('evaluates the fixed anisotropic dome', () => {
@@ -19,6 +27,19 @@ describe('surface mathematics', () => {
 })
 
 describe('derived slice geometry', () => {
+  it('keeps an intermediate rotating slice on the surface and vertical plane', () => {
+    const point = { x: 1.5, y: -1.2 }
+    const angle = Math.PI / 4
+    const slice = deriveDirectionalSlice(point, angle)
+    const normal = { x: Math.sin(angle), y: Math.cos(angle) }
+
+    for (const sample of slice.intersectionCurve) {
+      expect(sample.z).toBeCloseTo(surfaceValue(sample.x, sample.y), 10)
+      const planeDistance = (sample.x - point.x) * normal.x + (sample.y - point.y) * normal.y
+      expect(planeDistance).toBeCloseTo(0, 10)
+    }
+  })
+
   it.each(['x', 'y'] as const)('keeps the %s curve on the surface and active slice', (axis) => {
     const point = { x: 1.5, y: -1.2 }
     const geometry = deriveGeometry(point, axis)
