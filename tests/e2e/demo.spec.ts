@@ -57,6 +57,19 @@ test('switches light and dark themes without replacing the scene', async ({ page
   await lightModeButton.click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible()
+  await expect.poll(() => page.getByRole('heading', { name: 'Partial derivatives' }).evaluate(
+    (element) => element.getAnimations().some(
+      (animation) => 'transitionProperty' in animation && animation.transitionProperty === 'color',
+    ),
+  )).toBe(true)
+  await expect.poll(() => page.locator('.eyebrow, h1, .subtitle').evaluateAll(
+    (elements) => elements.every((element) => (
+      getComputedStyle(element).transitionTimingFunction === 'linear'
+      && element.getAnimations().some(
+        (animation) => 'transitionProperty' in animation && animation.transitionProperty === 'color',
+      )
+    )),
+  )).toBe(true)
   expect(await page.evaluate(
     (element) => document.querySelector('.scene-mount canvas') === element,
     originalCanvas,

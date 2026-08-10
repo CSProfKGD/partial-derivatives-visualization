@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { DerivativeScene } from './components/DerivativeScene'
 import { MathExpression } from './components/MathExpression'
 import { clampPoint, deriveGeometry, formatNumber, INITIAL_POINT } from './math/surface'
@@ -11,7 +11,7 @@ export function App() {
   const [resetVersion, setResetVersion] = useState(0)
   const geometry = useMemo(() => deriveGeometry(point, axis), [point, axis])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
     return () => {
       delete document.documentElement.dataset.theme
